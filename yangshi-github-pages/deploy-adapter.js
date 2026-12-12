@@ -111,9 +111,16 @@
     // 登录地址：优先用 config.js 里的 LOGIN_URL（Supabase Edge Function / 腾讯云均可），
     // 没配置时回退到 /api/login，兼容原来的 Vercel 部署。
     const loginUrl = C.LOGIN_URL || '/api/login';
+    // 判断是否为 Supabase Edge Function（需要带 apikey 才能通过网关鉴权）
+    const isSupabaseFn = /functions\/v1\//.test(loginUrl);
+    const headers = { 'Content-Type': 'application/json' };
+    if (isSupabaseFn && C.SUPABASE_PUBLISHABLE_KEY) {
+      headers.apikey = C.SUPABASE_PUBLISHABLE_KEY;
+      headers.Authorization = 'Bearer ' + C.SUPABASE_PUBLISHABLE_KEY;
+    }
     const response = await fetch(loginUrl, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify({
         employee_no: employeeNo,
         display_name: displayName,
